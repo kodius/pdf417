@@ -30,7 +30,7 @@
 void Init_pdf417() {
   rb_cPdf417 = rb_define_class("PDF417", rb_cObject); // Our PDF417 object    
   rb_cPdf417_Lib = rb_define_class_under(rb_cPdf417, "Lib", rb_cObject); // Our PDF417::Lib object, to represent the C file
-  // Lib.new builds its object itself (Data_Make_Struct below), so the class
+  // Lib.new builds its object itself (TypedData_Make_Struct below), so the class
   // must not keep Object's default allocator: Ruby 3.4 warns "undefining the
   // allocator of T_DATA class PDF417::Lib" on every instantiation otherwise.
   rb_undef_alloc_func(rb_cPdf417_Lib);
@@ -89,8 +89,16 @@ static VALUE rb_pdf417_lib_encode_text(VALUE self, VALUE text) {
 
 /* :nodoc: */
 static void rb_pdf417_lib_cleanup(void *p) {
-  pdf417free(p); 
+  pdf417free(p);
+  xfree(p);
 }
+
+/* The typed data API: Ruby 4.1 removed Data_Make_Struct and Data_Get_Struct. */
+static const rb_data_type_t rb_pdf417_lib_type = {
+  "PDF417::Lib",
+  { 0, rb_pdf417_lib_cleanup, 0, },
+  0, 0, RUBY_TYPED_FREE_IMMEDIATELY,
+};
 
 /* :nodoc: */
 static VALUE rb_pdf417_lib_init(VALUE self, VALUE text) {
@@ -107,7 +115,7 @@ static VALUE rb_pdf417_lib_init(VALUE self, VALUE text) {
 static VALUE rb_pdf417_lib_new(VALUE class, VALUE text) {
   VALUE argv[1];
   pdf417param *ptr;
-  VALUE tdata = Data_Make_Struct(class, pdf417param, 0, rb_pdf417_lib_cleanup, ptr);
+  VALUE tdata = TypedData_Make_Struct(class, pdf417param, &rb_pdf417_lib_type, ptr);
   pdf417init(ptr);
   rb_iv_set(tdata, "@generation_options", INT2NUM(ptr->options));
   argv[0] = text;
@@ -165,7 +173,7 @@ static VALUE rb_pdf417_lib_to_blob(VALUE self) {
   pdf417param *ptr;
   int options = 0;
   
-  Data_Get_Struct(self, pdf417param, ptr);
+  TypedData_Get_Struct(self, pdf417param, &rb_pdf417_lib_type, ptr);
   generation_options = rb_iv_get(self, "@generation_options");
   text = rb_iv_get(self, "@text"); 
   aspect_ratio = rb_iv_get(self, "@aspect_ratio");
@@ -234,7 +242,7 @@ static VALUE rb_pdf417_lib_to_blob(VALUE self) {
  */
 static VALUE rb_pdf417_lib_bitColumns(VALUE self) {
   pdf417param *ptr;
-  Data_Get_Struct(self, pdf417param, ptr);
+  TypedData_Get_Struct(self, pdf417param, &rb_pdf417_lib_type, ptr);
   return INT2NUM(ptr->bitColumns);
 }
 
@@ -246,7 +254,7 @@ static VALUE rb_pdf417_lib_bitColumns(VALUE self) {
  */
 static VALUE rb_pdf417_lib_lenBits(VALUE self) {
   pdf417param *ptr;
-  Data_Get_Struct(self, pdf417param, ptr);
+  TypedData_Get_Struct(self, pdf417param, &rb_pdf417_lib_type, ptr);
   return INT2NUM(ptr->lenBits);
 }
 
@@ -258,7 +266,7 @@ static VALUE rb_pdf417_lib_lenBits(VALUE self) {
  */
 static VALUE rb_pdf417_lib_codeRows(VALUE self) {
   pdf417param *ptr;
-  Data_Get_Struct(self, pdf417param, ptr);
+  TypedData_Get_Struct(self, pdf417param, &rb_pdf417_lib_type, ptr);
   return INT2NUM(ptr->codeRows);
 }
 
@@ -270,7 +278,7 @@ static VALUE rb_pdf417_lib_codeRows(VALUE self) {
  */
 static VALUE rb_pdf417_lib_codeColumns(VALUE self) {
   pdf417param *ptr;
-  Data_Get_Struct(self, pdf417param, ptr);
+  TypedData_Get_Struct(self, pdf417param, &rb_pdf417_lib_type, ptr);
   return INT2NUM(ptr->codeColumns);
 }
 
@@ -282,7 +290,7 @@ static VALUE rb_pdf417_lib_codeColumns(VALUE self) {
  */
 static VALUE rb_pdf417_lib_lenCodewords(VALUE self) {
   pdf417param *ptr;
-  Data_Get_Struct(self, pdf417param, ptr);
+  TypedData_Get_Struct(self, pdf417param, &rb_pdf417_lib_type, ptr);
   return INT2NUM(ptr->lenCodewords);
 }
 
@@ -294,7 +302,7 @@ static VALUE rb_pdf417_lib_lenCodewords(VALUE self) {
  */
 static VALUE rb_pdf417_lib_errorLevel(VALUE self){
   pdf417param *ptr;
-  Data_Get_Struct(self, pdf417param, ptr);
+  TypedData_Get_Struct(self, pdf417param, &rb_pdf417_lib_type, ptr);
   return INT2NUM(ptr->errorLevel);
 }
 
@@ -306,7 +314,7 @@ static VALUE rb_pdf417_lib_errorLevel(VALUE self){
  */
 static VALUE rb_pdf417_lib_aspectRatio(VALUE self){
   pdf417param *ptr;
-  Data_Get_Struct(self, pdf417param, ptr);
+  TypedData_Get_Struct(self, pdf417param, &rb_pdf417_lib_type, ptr);
   return rb_float_new(ptr->aspectRatio);
 }
 
@@ -318,7 +326,7 @@ static VALUE rb_pdf417_lib_aspectRatio(VALUE self){
  */
 static VALUE rb_pdf417_lib_yHeight(VALUE self){
   pdf417param *ptr;
-  Data_Get_Struct(self, pdf417param, ptr);
+  TypedData_Get_Struct(self, pdf417param, &rb_pdf417_lib_type, ptr);
   return rb_float_new(ptr->yHeight);
 }
 
@@ -333,6 +341,6 @@ static VALUE rb_pdf417_lib_yHeight(VALUE self){
  */
 static VALUE rb_pdf417_lib_error(VALUE self){
   pdf417param *ptr;
-  Data_Get_Struct(self, pdf417param, ptr);
+  TypedData_Get_Struct(self, pdf417param, &rb_pdf417_lib_type, ptr);
   return INT2NUM(ptr->error);
 }
